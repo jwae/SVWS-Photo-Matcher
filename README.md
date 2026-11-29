@@ -10,11 +10,10 @@ Windows-App. Für den Start brauchst du weder Docker noch eine separate
 Node.js-Installation.
 
 1. Öffne die [GitHub-Releases](https://github.com/jwae/SVWS-Photo-Matcher/releases) und wähle die gewünschte Version.
-2. Lade unter **Assets** die Setup-Datei (`.exe`) herunter, sofern sie für dieses Release bereitgestellt wird. Führe sie aus und starte anschließend den SVWS-Foto-Matcher über das Windows-Startmenü.
+2. Lade unter **Assets** die Setup-Datei (`.exe`) herunter. Führe sie aus und starte anschließend den SVWS-Foto-Matcher über das Windows-Startmenü.
 3. Gib in der App die Adresse deines erreichbaren SVWS-Servers, das Schema und deine Zugangsdaten ein.
 
-Falls unter **Assets** auch eine portable `.exe` angeboten wird, kannst du
-diese direkt ohne Installation starten.
+Falls unter **Assets** auch eine portable `.exe` angeboten wird, kannst du diese direkt ohne Installation starten.
 
 
 ## Docker-Version
