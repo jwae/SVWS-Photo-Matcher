@@ -1,6 +1,12 @@
 name: Publish Docker image
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to build (e.g. v1.0.4)'
+        required: true
+        type: string
   push:
     tags:
       - 'v[0-9]*.[0-9]*.[0-9]*'
@@ -14,10 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Validate release version
         id: version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -31,6 +39,7 @@ jobs:
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `value=${version}\n`);
           NODE
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Log in to GHCR
         uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
         with:
@@ -47,4 +56,4 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.version.outputs.value }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.version.outputs.revision }}
