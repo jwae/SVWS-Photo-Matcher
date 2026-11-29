@@ -55,6 +55,9 @@ Standardmäßig ist der Foto-Matcher auf dem Docker-PC auch für andere PCs erre
 Die Schul-IT kann einen HTTPS-Reverse-Proxy einrichten. Rufe den Foto-Matcher dort über die HTTPS-Adresse auf
 und erlaube den Kamerazugriff im Browser.
 
+### Tipp:
+Wenn der SVWS-Server auf demselben Windows-PC läuft, ersetze ggf. in deiner funktionierenden SVWS-Adresse (i.d.R. https://localhost:8443) den Hostnamen wie folgt: https://host.docker.internal:8443
+
 
 ## Voraussetzungen
 
