@@ -20,15 +20,14 @@ Falls unter **Assets** auch eine portable `.exe` angeboten wird, kannst du diese
 
 Der Docker-Image des SVWS-Foto-Matcher läuft unter Docker Desktop auf Windows-x64-PCs im Linux-Container-Modus.
 
-### 1. Docker Desktop vorbereiten
+### 1. Docker Desktop installieren
 
-Wenn Docker Desktop bereits läuft, gehe direkt zu Schritt 2.
+Wenn Docker Desktop auf deinem PC bereits läuft, kannst du diesen Abschnitt überspringen und direkt zu Schritt 2 gehen.
 
-1. Falls WSL fehlt, öffne PowerShell als Administrator und führe
-   `wsl --install` aus. Starte Windows neu, wenn du dazu aufgefordert wirst.
+1. Docker Desktop nutzt WSL (Windows-Subsystem für Linux), um Container unter Windows auszuführen. Falls WSL noch fehlt, öffne PowerShell als Administrator und führe `wsl --install` aus. Starte Windows neu, wenn du dazu aufgefordert wirst.
 2. Installiere [Docker Desktop für Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
-   mit WSL 2 und starte Docker Desktop.
-3. Öffne PowerShell und führe `docker run --rm hello-world` aus.
+   und starte Docker Desktop.
+3. Installation testen. Öffne PowerShell und führe `docker run --rm hello-world` aus.
    Wenn „Hello from Docker!“ erscheint, ist Docker einsatzbereit.
 
 ### 2. Foto-Matcher herunterladen und starten
