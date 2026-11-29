@@ -1,0 +1,39 @@
+# Allow only web build inputs. Everything else (including local photos) stays out.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!index.html
+!vite.config.js
+!jsconfig.json
+!src/
+!src/*.js
+!src/*.vue
+!src/*.css
+!src/components/
+!src/components/*.vue
+# Explicit application assets only; do not allow photo directories wholesale.
+!src/assets/
+!src/assets/jw.jpg
+!public/
+!public/favicon.ico
+!backend/
+!backend/*.js
+!lib/
+!lib/*.js
+
+# Keep these excluded even if an allow rule above is broadened later.
+**/node_modules
+**/dist
+**/release
+**/.env
+**/.env.*
+**/*.env
+**/.git
+**/testdata
+**/test-data
+**/fixtures
+**/photos
+**/fotos
+**/schuelerfotos

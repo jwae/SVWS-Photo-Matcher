@@ -2,11 +2,70 @@
 
 Ein gemeinsames Projekt fuer Web und Electron zum Zuordnen und Hochladen von Schuelerfotos nach SVWS/Schild. Beide Varianten verwenden dieselbe Vue-Oberflaeche, Fachlogik und dasselbe Express-Backend.
 
+
+## Windows Version
+
+Die Electron-Version des SVWS-Foto-Matchers läuft als eigenständige
+Windows-App. Für den Start brauchst du weder Docker noch eine separate
+Node.js-Installation.
+
+1. Öffne die [GitHub-Releases](https://github.com/jwae/SVWS-Photo-Matcher/releases) und wähle die gewünschte Version.
+2. Lade unter **Assets** die Setup-Datei (`.exe`) herunter, sofern sie für dieses Release bereitgestellt wird. Führe sie aus und starte anschließend den SVWS-Foto-Matcher über das Windows-Startmenü.
+3. Gib in der App die Adresse deines erreichbaren SVWS-Servers, das Schema und deine Zugangsdaten ein.
+
+Falls unter **Assets** auch eine portable `.exe` angeboten wird, kannst du
+diese direkt ohne Installation starten.
+
+
+## Docker-Version
+
+Der Docker-Image des SVWS-Foto-Matcher läuft unter Docker Desktop auf Windows-x64-PCs im Linux-Container-Modus.
+
+### 1. Docker Desktop vorbereiten
+
+Wenn Docker Desktop bereits läuft, gehe direkt zu Schritt 2.
+
+1. Falls WSL fehlt, öffne PowerShell als Administrator und führe
+   `wsl --install` aus. Starte Windows neu, wenn du dazu aufgefordert wirst.
+2. Installiere [Docker Desktop für Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+   mit WSL 2 und starte Docker Desktop.
+3. Öffne PowerShell und führe `docker run --rm hello-world` aus.
+   Wenn „Hello from Docker!“ erscheint, ist Docker einsatzbereit.
+
+### 2. Foto-Matcher herunterladen und starten
+
+1. Lade die [compose.yaml](compose.yaml) über die Download-Schaltfläche
+   auf GitHub herunter und speichere sie zum Beispiel in
+   `C:\SVWS-Foto-Matcher`.
+2. Warte, bis Docker Desktop betriebsbereit ist. Öffne dann PowerShell
+   und führe diese Befehle aus:
+
+   ```powershell
+   cd C:\SVWS-Foto-Matcher
+   docker compose up -d
+   ```
+
+3. Öffne [http://localhost:3100](http://localhost:3100) auf demselben PC.
+   Gib den SVWS-Server, das Schema und deine Zugangsdaten ein.
+
+Beim ersten Start lädt Docker die in `compose.yaml` angegebene Version
+automatisch herunter. Bei einem öffentlichen Image ist keine
+GitHub-Anmeldung nötig. Docker Desktop muss während der Nutzung laufen.
+Der Container muss den SVWS-Server erreichen können.
+
+### Zugriff von anderen Schul-PCs
+
+Standardmäßig ist der Foto-Matcher auf dem Docker-PC auch für andere PCs erreichbar.
+Die Schul-IT kann einen HTTPS-Reverse-Proxy einrichten. Rufe den Foto-Matcher dort über die HTTPS-Adresse auf
+und erlaube den Kamerazugriff im Browser.
+
+
 ## Voraussetzungen
 
 - Node.js gemaess `engines` in `package.json`: ^20.19.0 oder >=22.12.0.
 - Abhaengigkeiten installieren: `npm ci`.
 - Fuer echte Schuelerdaten ist ein erreichbarer SVWS-Server erforderlich.
+
 
 ## Start und Build
 
@@ -20,9 +79,10 @@ Ein gemeinsames Projekt fuer Web und Electron zum Zuordnen und Hochladen von Sch
 | Windows-Installer und portable EXE erstellen | `npm run desktop:dist` |
 | Automatische Tests | `npm test` |
 
-Die lokale Webversion ist unter `http://127.0.0.1:3100` erreichbar. In der Entwicklung zeigt Vite seine eigene Adresse im Terminal an und leitet `/api` an das Backend auf Port 3100 weiter. `PORT` aendert den Backend-Port; der Vite-Proxy muss bei abweichendem Entwicklungsport passend konfiguriert werden.
+Die lokale Webversion ist unter `http://127.0.0.1:3100` erreichbar. In der Entwicklung zeigt Vite seine eigene Adresse im Terminal an und leitet `/api` an das Backend auf Port 3100 weiter. `PORT` aendert den Backend-Port; der Vite-Proxy muss bei abweichendem Entwicklungsport passend konfiguriert werden. `HOST` aendert die Bind-Adresse beim Webstart (Standard: `127.0.0.1`, im Container: `0.0.0.0`). Das interne Electron-Backend bleibt unabhaengig von dieser Umgebungsvariable auf Loopback.
 
 Electron startet das Backend automatisch auf einem freien lokalen Port und beendet es mit der App. Ein separat gestarteter Webserver ist dafuer nicht erforderlich. Auf Windows-Zielrechnern benoetigt die gebaute Desktop-App keine separate Node.js-Installation.
+
 
 ## Gemeinsame Architektur
 

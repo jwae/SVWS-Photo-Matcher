@@ -30,3 +30,28 @@ test('Web-Backend bleibt ohne Desktop-Token nutzbar', async () => {
     await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
   }
 });
+
+test('Web-Backend kann fuer Container auf allen IPv4-Adressen lauschen', async () => {
+  const server = await startBackend({ host: '0.0.0.0' });
+  try {
+    assert.equal(server.address().address, '0.0.0.0');
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/svws/meta/login`, { method: 'POST' });
+    assert.equal(response.status, 400);
+  } finally {
+    await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+  }
+});
+
+test('Desktop-Start ignoriert die HOST-Umgebungsvariable des Webstarts', async () => {
+  const previousHost = process.env.HOST;
+  process.env.HOST = '0.0.0.0';
+  let server;
+  try {
+    server = await startBackend({ accessToken: 'test-token' });
+    assert.equal(server.address().address, '127.0.0.1');
+  } finally {
+    if (previousHost === undefined) delete process.env.HOST;
+    else process.env.HOST = previousHost;
+    if (server) await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
+  }
+});

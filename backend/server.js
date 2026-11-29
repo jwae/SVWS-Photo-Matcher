@@ -323,16 +323,17 @@ if (fs.existsSync(distDir)) {
 return app;
 }
 
-export function startBackend({ port = 0, ...options } = {}) {
+export function startBackend({ port = 0, host = '127.0.0.1', ...options } = {}) {
   return new Promise((resolve, reject) => {
-    const server = createBackend(options).listen(port, '127.0.0.1', () => resolve(server));
+    const server = createBackend(options).listen(port, host, () => resolve(server));
     server.once('error', reject);
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  startBackend({ port: Number(process.env.PORT || 3100) }).then((server) => {
-    console.log(`SVWS backend listening on http://127.0.0.1:${server.address().port}`);
+  const host = process.env.HOST || '127.0.0.1';
+  startBackend({ port: Number(process.env.PORT || 3100), host }).then((server) => {
+    console.log(`SVWS backend listening on ${server.address().address}:${server.address().port}`);
   }).catch((error) => {
     console.error('Backend konnte nicht gestartet werden:', error.message);
     process.exitCode = 1;

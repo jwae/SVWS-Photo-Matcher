@@ -1,0 +1,10 @@
+services:
+  web:
+    image: ghcr.io/jwae/svws-photo-matcher:1.0.4
+    ports:
+      - "127.0.0.1:3100:3100"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3100"
+    init: true
+    restart: unless-stopped

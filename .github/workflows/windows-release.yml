@@ -1,0 +1,73 @@
+name: Publish Windows release assets
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Validate release version
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') {
+            throw "Ungueltiger Release-Tag '$env:RELEASE_TAG': Erwartet wird vMAJOR.MINOR.PATCH (z. B. v1.0.4)."
+          }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $package = Get-Content -Raw package.json | ConvertFrom-Json
+          $lock = Get-Content -Raw package-lock.json | ConvertFrom-Json -AsHashtable
+          if ($package.version -ne $version -or $lock.version -ne $version -or $lock.packages[''].version -ne $version) {
+            throw "Release-Tag '$env:RELEASE_TAG' stimmt nicht mit den Versionen in package.json und package-lock.json ueberein."
+          }
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows installer and portable application
+        run: npm run desktop:dist
+
+      - name: Upload assets to the published release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $setup = "release/SVWS-Foto-Matcher-$version-Setup.exe"
+          $portable = "release/SVWS-Foto-Matcher-$version-Portable.exe"
+
+          if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
+            throw "Setup-Datei fehlt: '$setup'. npm run desktop:dist muss den Windows-Installer erzeugen; es werden keine Release-Assets hochgeladen."
+          }
+
+          $assets = @($setup)
+          if (Test-Path -LiteralPath $portable -PathType Leaf) {
+            $assets += $portable
+          } else {
+            Write-Host "Keine portable EXE erzeugt; nur der Setup-Installer wird hochgeladen."
+          }
+
+          # Re-running this workflow replaces assets with the same names.
+          gh release upload $env:RELEASE_TAG @assets --repo $env:GH_REPO --clobber
+          if ($LASTEXITCODE -ne 0) {
+            throw "Upload der Windows-Assets an Release '$env:RELEASE_TAG' fehlgeschlagen."
+          }
