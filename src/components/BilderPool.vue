@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-defineProps({
+const props = defineProps({
   displayServer: { type: String, required: true },
   dbName: { type: String, required: true },
   loggedInUser: { type: String, required: true },
@@ -30,6 +30,9 @@ const emit = defineEmits([
 ])
 
 const fileInput = ref(null)
+const uploadProzent = computed(() => props.uploadStatus.total > 0
+  ? Math.min(100, Math.floor(props.uploadStatus.current / props.uploadStatus.total * 100))
+  : 0)
 
 function openFolderPicker() {
   fileInput.value?.click()
@@ -124,6 +127,51 @@ function openFolderPicker() {
         <i class="bi bi-question-circle-fill"></i>
       </button>
 
+    </div>
+  </section>
+
+  <section v-if="showHeader && uploadStatus.active" class="app-summary-card mt-3" aria-label="Upload-Fortschritt">
+    <div class="d-flex justify-content-between gap-2 mb-2" role="status">
+      <span>Upload läuft: {{ uploadStatus.current }} von {{ uploadStatus.total }} Fotos verarbeitet</span>
+      <strong>{{ uploadProzent }} %</strong>
+    </div>
+    <div
+      class="progress"
+      role="progressbar"
+      aria-label="Verarbeitete Fotos"
+      :aria-valuenow="uploadStatus.current"
+      :aria-valuemax="uploadStatus.total"
+      aria-valuemin="0"
+      :aria-valuetext="`${uploadStatus.current} von ${uploadStatus.total} Fotos verarbeitet`"
+    >
+      <div class="progress-bar" :style="{ width: uploadProzent + '%' }"></div>
+    </div>
+  </section>
+
+  <section
+    v-if="showHeader && !uploadStatus.active && uploadStatus.errors?.length"
+    class="alert alert-danger mt-3"
+    aria-label="Fehlgeschlagene Uploads"
+    aria-live="polite"
+  >
+    <h2 class="h5">Fehlgeschlagene Uploads ({{ uploadStatus.errors.length }})</h2>
+    <p>Diese Zuordnungen bleiben für einen erneuten Upload erhalten.</p>
+    <p v-if="uploadStatus.skipped">
+      Wegen fehlender Berechtigung abgebrochen: {{ uploadStatus.skipped }} weitere Fotos wurden nicht versucht.
+    </p>
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr><th scope="col">Schüler/in</th><th scope="col">Datei</th><th scope="col">Fehlergrund</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="(fehler, index) in uploadStatus.errors" :key="index">
+            <td>{{ fehler.schuelerName }} (ID: {{ fehler.sId }})</td>
+            <td class="text-break">{{ fehler.bild }}</td>
+            <td class="text-break">{{ fehler.message }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 

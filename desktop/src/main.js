@@ -91,7 +91,20 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     app.setAppUserModelId('de.jwae.svws-photo-matcher');
     const token = randomBytes(32).toString('hex');
-    server = await startBackend({ accessToken: token, createHttpsAgent });
+    let configPath = app.isPackaged
+      ? path.join(path.dirname(app.getPath('exe')), 'config.ini')
+      : path.join(app.getAppPath(), 'config.ini');
+    if (app.isPackaged && process.env.PORTABLE_EXECUTABLE_DIR) {
+      const externalConfigPath = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'config.ini');
+      try {
+        await fs.access(externalConfigPath);
+        configPath = externalConfigPath;
+      } catch (error) {
+        // Without an external file, use the default shipped inside the portable app.
+        if (error.code !== 'ENOENT') configPath = externalConfigPath;
+      }
+    }
+    server = await startBackend({ accessToken: token, createHttpsAgent, configPath });
     const backendOrigin = `http://127.0.0.1:${server.address().port}`;
     protocol.handle('sfm', async (request) => {
       if (!isAppUrl(request.url)) return new Response('Forbidden', { status: 403 });

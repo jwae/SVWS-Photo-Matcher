@@ -43,6 +43,7 @@ export function useLoginVerwaltung({
   });
 
   onMounted(async () => {
+    const initialServerName = serverName.value;
     const saved = localStorage.getItem(LS_SERVERS);
 
     if (import.meta.env.PROD) {
@@ -67,6 +68,15 @@ export function useLoginVerwaltung({
     }
 
     allowTestIp.value = false;
+    try {
+      const { data } = await axios.get('/api/svws/meta/config', { timeout: 5000 });
+      if (data.serverName && serverName.value === initialServerName && !isLoggedIn.value && !isLoggingIn.value) {
+        serverName.value = data.serverName;
+      }
+      if (data.warning) showToast(data.warning, 'warning');
+    } catch {
+      showToast('Server-Vorbelegung konnte nicht geladen werden. Bitte Serveradresse manuell eingeben.', 'warning');
+    }
   });
 
   watch(serverName, () => {

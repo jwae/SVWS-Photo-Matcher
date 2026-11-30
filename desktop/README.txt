@@ -12,6 +12,12 @@ Webserver benoetigt. Fuer den Zugriff auf Schuelerdaten muss der SVWS-Server
 erreichbar sein. Die EXE-Dateien sind nicht mit einem Herausgeberzertifikat signiert.
 
 Entwicklung und Build
+  Die config.ini aus dem Projekt wird mit beiden Windows-Paketen ausgeliefert.
+  Im Setup liegt sie nach der Installation neben der Programm-EXE.
+  Portable verwendet die eingepackte Vorbelegung, sofern keine externe
+  config.ini neben der portablen EXE liegt. Die externe Datei hat Vorrang.
+  Aenderungen werden nach einem Neustart eingelesen.
+
   npm ci
   npm test
   npm run desktop       - Vue bauen und Electron starten

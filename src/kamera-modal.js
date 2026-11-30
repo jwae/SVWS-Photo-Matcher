@@ -170,9 +170,10 @@ export function useKameraModal({
       if (AUTO_UPLOAD_LIVE === true) {
         uploadStatus.active = true;
         uploadStatus.total = 1;
-        uploadStatus.current = 1;
+        uploadStatus.current = 0;
 
         const result = await uploadFotoForSchueler(schueler.id, dataUrlForUpload);
+        uploadStatus.current = 1;
         uploadStatus.active = false;
 
         if (result?.ok) {

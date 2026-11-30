@@ -23,6 +23,8 @@ export function useBilderPool({
   }
 
   function clearImagePool() {
+    uploadStatus.errors = [];
+    uploadStatus.skipped = 0;
     Object.values(gefundeneBilder.value).forEach(revokeImageUrl);
     gefundeneBilder.value = {};
   }
@@ -90,7 +92,7 @@ export function useBilderPool({
   }
 
   async function uploadAllMatches() {
-    if (zuordnungen.value.length === 0) return;
+    if (uploadStatus.active || zuordnungen.value.length === 0) return;
 
     uploadStatus.active = true;
     uploadStatus.total = zuordnungen.value.length;
@@ -99,6 +101,8 @@ export function useBilderPool({
     let erfolge = 0;
     let permissionAbort = false;
     const errors = [];
+    uploadStatus.errors = errors;
+    uploadStatus.skipped = 0;
     const successIds = new Set();
     const matchesToUpload = zuordnungen.value.slice();
     const schuelerById = new Map((selectedKlasse.value?.schueler ?? []).map((schueler) => [schueler.id, schueler]));
@@ -106,7 +110,6 @@ export function useBilderPool({
     try {
       for (let i = 0; i < matchesToUpload.length; i += 1) {
         const zuordnung = matchesToUpload[i];
-        uploadStatus.current = i + 1;
 
         try {
           const bildDaten = gefundeneBilder.value[zuordnung.bild];
@@ -129,7 +132,11 @@ export function useBilderPool({
           successIds.add(zuordnung.sId);
           erfolge += 1;
         } catch (err) {
+          const schueler = schuelerById.get(zuordnung.sId);
+          const schuelerName = schueler ? `${schueler.nachname}, ${schueler.vorname}` : '';
           if (err?.response?.status === 403) {
+            errors.push({ sId: zuordnung.sId, schuelerName, bild: zuordnung.bild, message: 'Keine Berechtigung zum Hochladen (403).' });
+            uploadStatus.skipped = matchesToUpload.length - i - 1;
             permissionAbort = true;
             break;
           }
@@ -140,7 +147,9 @@ export function useBilderPool({
           else if (err?.message) message = err.message;
 
           console.error(`Fehler bei ID ${zuordnung.sId}:`, err);
-          errors.push({ sId: zuordnung.sId, bild: zuordnung.bild, message });
+          errors.push({ sId: zuordnung.sId, schuelerName, bild: zuordnung.bild, message });
+        } finally {
+          uploadStatus.current = i + 1;
         }
       }
 

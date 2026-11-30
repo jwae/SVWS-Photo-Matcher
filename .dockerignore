@@ -4,6 +4,7 @@
 !.dockerignore
 !package.json
 !package-lock.json
+!config.ini
 !index.html
 !vite.config.js
 !jsconfig.json

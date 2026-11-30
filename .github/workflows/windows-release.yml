@@ -59,7 +59,10 @@ jobs:
             throw "Setup-Datei fehlt: '$setup'. npm run desktop:dist muss den Windows-Installer erzeugen; es werden keine Release-Assets hochgeladen."
           }
 
-          $assets = @($setup)
+          if (-not (Test-Path -LiteralPath 'config.ini' -PathType Leaf)) {
+            throw 'config.ini fehlt; Release-Konfiguration kann nicht ausgeliefert werden.'
+          }
+          $assets = @($setup, 'config.ini')
           if (Test-Path -LiteralPath $portable -PathType Leaf) {
             $assets += $portable
           } else {

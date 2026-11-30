@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
+  appVersion: { type: String, required: true },
   isDemo: { type: Boolean, required: true },
   serverName: { type: String, required: true },
   recentServers: { type: Array, required: true },
@@ -133,10 +134,13 @@ onBeforeUnmount(() => {
     <div class="login-container">
       <div class="login-shell">
         <div class="login-brand">
+          <div class="login-heading-row">
           <h1 class="login-title">
             SVWS Foto-Matcher
             <span v-if="isDemo" class="login-badge">Demo</span>
           </h1>
+            <small class="login-version" :aria-label="`Version ${appVersion}`">v.{{ appVersion }}</small>
+          </div>
           <p class="login-subtitle">
             Verbinde dich mit deinem SVWS-Server und starte die Zuordnung der Schülerfotos.
           </p>

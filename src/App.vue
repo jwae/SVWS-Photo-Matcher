@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive } from 'vue'
+import { version as appVersion } from '../package.json'
 import axios from 'axios'
 import { buildHelpHtml, clearAxiosSvwsConfig } from './gemeinsame-helfer.js'
 import { useLoginVerwaltung } from './login-verwaltung.js'
@@ -20,7 +21,7 @@ const showServerManager = ref(false)
 const canEditSchueler = ref(null)
 const allowTestIp = ref(false)
 
-const serverName = ref(import.meta.env.DEV ? 'https://servername:Port' : '')
+const serverName = ref('')
 const dbName = ref('')
 const loggedInUser = ref('')
 const schemataListe = ref([])
@@ -45,7 +46,7 @@ const deleteModal = reactive({
 })
 const helpModal = reactive({ show: false, titel: 'Kurzhilfe', html: '' })
 const toast = ref({ show: false, message: '', type: 'info' })
-const uploadStatus = reactive({ active: false, current: 0, total: 0 })
+const uploadStatus = reactive({ active: false, current: 0, total: 0, errors: [], skipped: 0 })
 const loginError = ref('')
 const serverTest = reactive({ running: false, ok: null, title: '', details: '' })
 
@@ -215,6 +216,7 @@ function logout() {
 
     <LoginVerwaltung
       v-if="!isLoggedIn"
+      :app-version="appVersion"
       :is-demo="isDemo"
       :server-name="serverName"
       :recent-servers="recentServers"

@@ -1,4 +1,5 @@
 import express from 'express';
+import { loadConfig } from './config.js';
 import { getPermissionResult } from './permissions.js';
 import axios from 'axios';
 import fs from 'node:fs';
@@ -11,8 +12,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 const distDir = path.join(projectRoot, 'dist');
-export function createBackend({ accessToken, createHttpsAgent } = {}) {
+export function createBackend({ accessToken, createHttpsAgent, configPath = path.join(projectRoot, 'config.ini') } = {}) {
 const app = express();
+const startupConfig = loadConfig(configPath);
 
 if (accessToken) {
   app.use((req, res, next) => {
@@ -22,6 +24,10 @@ if (accessToken) {
 }
 
 app.use(express.json({ limit: '15mb' }));
+
+app.get('/api/svws/meta/config', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json(startupConfig);
+});
 
 function normalizeServerBase(input) {
   let value = String(input ?? '').trim().replace(/\/+$/, '');

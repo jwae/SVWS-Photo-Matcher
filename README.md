@@ -3,6 +3,24 @@
 Ein gemeinsames Projekt fuer Web und Electron zum Zuordnen und Hochladen von Schuelerfotos nach SVWS/Schild. Beide Varianten verwenden dieselbe Vue-Oberflaeche, Fachlogik und dasselbe Express-Backend.
 
 
+## Serveradresse vorbelegen
+
+Die Datei `config.ini` wird beim Start des Backends bzw. der Desktop-App gelesen:
+
+```ini
+[svws]
+server=https://svws.schule.de:8443
+```
+
+Die Adresse erscheint beim Laden der Anmeldung und bleibt editierbar. Es erfolgt keine automatische Anmeldung. Ein leerer Eintrag oder eine fehlende Datei bedeutet keine Vorbelegung. Keine Zugangsdaten in die Datei schreiben. Kommentare stehen auf eigenen Zeilen mit `;` oder `#`.
+
+- Entwicklung und lokale Webversion: `config.ini` im Projektordner.
+- Installierte Windows-App: `config.ini` neben der Programm-EXE (wird mitgeliefert).
+- Portable Windows-App: verwendet die mitgelieferte Vorbelegung. Eine eigene `config.ini` neben der portablen EXE hat Vorrang. Die Datei wird auch separat als Release-Download angeboten.
+- Docker: verwendet die im Image enthaltene `config.ini`. Fuer eine eigene Vorbelegung die Datei neben `compose.yaml` ablegen und die dort vorbereiteten `volumes`-Zeilen aktivieren (`./config.ini:/app/config.ini:ro`).
+
+Nach Aenderungen Backend bzw. Desktop-App neu starten und die Web-Anmeldeseite neu laden. Fuer die Vorbelegung ist kein neuer Build notwendig.
+
 ## Windows Version
 
 Die Electron-Version des SVWS-Foto-Matchers läuft als eigenständige
