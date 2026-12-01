@@ -130,6 +130,10 @@ export function buildHelpHtml() {
         <div><strong>Auto-Match:</strong> Mit <strong>Auto-Match</strong> werden Fotos automatisch nach <strong>Name, Vorname</strong> oder <strong>ID</strong> zugeordnet.</div>
       </div>
       <div class="help-step">
+        <i class="bi bi-building help-step-icon"></i>
+        <div><strong>Schulmodus:</strong> Im Schulmodus können Sie Fotos anhand der Schüler-ID im Dateinamen automatisch klassenübergreifend zuordnen.</div>
+      </div>
+      <div class="help-step">
         <i class="bi bi-camera-fill help-step-icon"></i>
         <div><strong>Kamera:</strong> Über das <strong>Kamera-Symbol</strong> kann ein Live-Foto aufgenommen werden, welches anschließend automatisch in Schild hochgeladen wird. Auch ein verbundenes <strong>Smartphone</strong> kann dafür genutzt werden, wenn es am Computer als Kamera eingerichtet ist.</div>
       </div>

@@ -30,6 +30,8 @@ const isLoggedIn = ref(false)
 const isLoggingIn = ref(false)
 const credentials = reactive({ username: '', password: '' })
 const klassenListe = ref([])
+const schulSchueler = ref([])
+const modus = ref('klasse')
 const selectedKlasse = ref(null)
 const selectedSchueler = ref(null)
 const zuordnungen = ref([])
@@ -59,13 +61,21 @@ function showToast(msg, type = 'info') {
 
 const {
   sortierteSchueler,
+  fotoAbrufStatus,
+  sortierFeld,
+  sortierRichtung,
+  sortierungWechseln,
   handleKlassenWechsel,
+  handleModusWechsel,
   handleSchuelerKlick,
   previewLocalImage,
   fetchAndShowDBFoto,
   resetMatches,
   getMatchIndex,
 } = useKlassenSchuelerliste({
+  modus,
+  schulSchueler,
+  uploadStatus,
   selectedKlasse,
   selectedSchueler,
   zuordnungen,
@@ -91,6 +101,7 @@ const {
   getMatchIndexByBild,
   getMatchInfo,
 } = useBilderPool({
+  modus,
   gefundeneBilder,
   zuordnungen,
   selectedSchueler,
@@ -112,6 +123,7 @@ const {
   stopCamera,
   capturePhoto,
 } = useKameraModal({
+  modus,
   canEditSchueler,
   selectedKlasse,
   gefundeneBilder,
@@ -131,6 +143,7 @@ const {
   applySelectedServer,
   performLogin,
 } = useLoginVerwaltung({
+  schulSchueler,
   serverName,
   dbName,
   credentials,
@@ -185,6 +198,8 @@ function logout() {
   isLoggedIn.value = false
   loggedInUser.value = ''
   klassenListe.value = []
+  schulSchueler.value = []
+  modus.value = 'klasse'
   selectedKlasse.value = null
   selectedSchueler.value = null
   canEditSchueler.value = null
@@ -247,6 +262,8 @@ function logout() {
       <div class="row g-4 animate-fade-in">
         <div class="col-12">
           <BilderPool
+            :modus="modus"
+            :foto-abruf-status="fotoAbrufStatus"
             :display-server="displayServer"
             :db-name="dbName"
             :logged-in-user="loggedInUser"
@@ -273,8 +290,15 @@ function logout() {
         </div>
       </div>
 
-      <div class="row g-4 animate-fade-in">
+      <div class="row g-4 animate-fade-in table-panels">
         <KlassenSchuelerliste
+          :upload-aktiv="uploadStatus.active"
+          :sortier-feld="sortierFeld"
+          :sortier-richtung="sortierRichtung"
+          @sortierung-wechseln="sortierungWechseln"
+          :modus="modus"
+          :wechsel-gesperrt="uploadStatus.active || camera.active"
+          @modus-wechsel="handleModusWechsel"
           :klassen-liste="klassenListe"
           :selected-klasse="selectedKlasse"
           :sortierte-schueler="sortierteSchueler"

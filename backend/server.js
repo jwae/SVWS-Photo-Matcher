@@ -272,11 +272,12 @@ app.post('/api/svws/meta/login', async (req, res) => {
       return;
     }
 
-    const klassenListe = await loadKlassenUndSchueler(client);
+    const { klassenListe, schulSchueler } = await loadKlassenUndSchueler(client, { mitSchulliste: true });
     res.json({
       canViewSchueler: true,
       canEditSchueler: permissionResult.canEditSchueler,
       klassenListe,
+      schulSchueler,
     });
   } catch (err) {
     sendAxiosError(res, err);

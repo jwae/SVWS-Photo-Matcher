@@ -2,6 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({
+  uploadAktiv: { type: Boolean, default: false },
+  sortierFeld: { type: String, default: 'name' },
+  sortierRichtung: { type: String, default: 'ascending' },
+  modus: { type: String, default: 'klasse' },
+  wechselGesperrt: { type: Boolean, default: false },
   klassenListe: { type: Array, required: true },
   selectedKlasse: { default: null },
   sortierteSchueler: { type: Array, required: true },
@@ -12,6 +17,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'sortierungWechseln',
+  'modusWechsel',
   'update:selectedKlasse',
   'handleKlassenWechsel',
   'resetMatches',
@@ -29,12 +36,14 @@ const dropdownRef = ref(null)
 const selectedKlasseLabel = computed(() => props.selectedKlasse?.kuerzel ?? 'Klasse wählen')
 
 function selectKlasse(klasse) {
+  if (props.modus === 'schule' || props.wechselGesperrt) return
   emit('update:selectedKlasse', klasse ?? null)
   emit('handleKlassenWechsel', klasse ?? null)
   isDropdownOpen.value = false
 }
 
 function toggleDropdown() {
+  if (props.modus === 'schule' || props.wechselGesperrt) return
   isDropdownOpen.value = !isDropdownOpen.value
 }
 
@@ -56,14 +65,31 @@ onBeforeUnmount(() => {
 <template>
   <div class="content-column col-md-6">
     <section class="panel-card panel-card-table">
-      <header class="panel-card-header panel-card-header-primary">
-        <div class="panel-card-header-main">
-          <h2 class="panel-card-title">Klasse</h2>
+      <header class="panel-card-header panel-card-header-primary flex-wrap">
+        <div class="panel-card-header-main flex-wrap">
+          <div>
+            <h2 class="panel-card-title">{{ modus === 'schule' ? 'Schule' : 'Klasse' }}</h2>
+            <div class="text-nowrap" style="font-size: 61.25%; line-height: 1.1; margin-top: 1px">SuS: <span style="display: inline-block; min-width: 4ch; text-align: left; font-variant-numeric: tabular-nums">{{ sortierteSchueler.length }}</span></div>
+          </div>
+
+          <div class="btn-group" role="group" aria-label="Auswahlmodus">
+            <button type="button" class="btn btn-sm btn-outline-light"
+              title="Zeigt die Schülerinnen und Schüler der ausgewählten Klasse. Auto-Match sucht nach Name oder Schüler-ID. Beim Moduswechsel werden Zuordnungen aufgehoben."
+              :class="{ active: modus === 'klasse' }" :aria-pressed="modus === 'klasse'"
+              :disabled="wechselGesperrt"
+              @click="isDropdownOpen = false; emit('modusWechsel', 'klasse')">Klassenmodus</button>
+            <button type="button" class="btn btn-sm btn-outline-light"
+              title="Zeigt alle aktiven Schülerinnen und Schüler der Schule im aktuellen Schuljahresabschnitt. Die Klassenauswahl ist deaktiviert. Auto-Match nutzt die vollständige Schüler-ID als Dateinamen, z. B. 4711.jpg. Fehlende SVWS-Vorschauen werden im Hintergrund nachgeladen. Beim Moduswechsel werden Zuordnungen aufgehoben."
+              :class="{ active: modus === 'schule' }" :aria-pressed="modus === 'schule'"
+              :disabled="wechselGesperrt"
+              @click="isDropdownOpen = false; emit('modusWechsel', 'schule')">Schulmodus</button>
+          </div>
 
           <div ref="dropdownRef" class="panel-dropdown">
             <button
               type="button"
               class="panel-dropdown-trigger"
+              :disabled="modus === 'schule' || wechselGesperrt"
               :class="{ 'panel-dropdown-trigger-open': isDropdownOpen }"
               @click.stop="toggleDropdown"
             >
@@ -71,7 +97,7 @@ onBeforeUnmount(() => {
               <i class="bi bi-chevron-down" :class="{ 'panel-dropdown-chevron-open': isDropdownOpen }"></i>
             </button>
 
-            <div v-if="isDropdownOpen" class="panel-dropdown-menu">
+            <div v-if="isDropdownOpen && modus === 'klasse'" class="panel-dropdown-menu">
               <div class="panel-dropdown-list">
                 <button
                   v-for="klasse in klassenListe"
@@ -91,7 +117,7 @@ onBeforeUnmount(() => {
         <div class="panel-card-actions">
           <button
             class="panel-action-button panel-action-button-soft"
-            :disabled="zuordnungen.length === 0"
+            :disabled="uploadAktiv || zuordnungen.length === 0"
             title="Alle aktuellen Zuordnungen aufheben"
             @click="emit('resetMatches')"
           >
@@ -101,7 +127,8 @@ onBeforeUnmount(() => {
 
           <button
             class="panel-action-button panel-action-button-soft"
-            title="Ordnet Fotos automatisch nach Name + Vorname oder der Schüler-ID zu."
+            :title="modus === 'schule' ? 'Ordnet Fotos anhand der vollständigen Schüler-ID zu, z. B. 4711.jpg.' : 'Ordnet Fotos automatisch nach Name + Vorname oder der Schüler-ID zu.'"
+            :disabled="uploadAktiv"
             @click="emit('autoMatch')"
           >
             <i class="bi bi-magic"></i>
@@ -117,7 +144,22 @@ onBeforeUnmount(() => {
               <th class="panel-cell-center panel-cell-link">Link</th>
               <th class="panel-cell-center panel-cell-photo">SVWS</th>
               <th class="panel-cell-center panel-cell-id">ID</th>
-              <th>Name, Vorname</th>
+              <th :aria-sort="modus === 'schule' ? (sortierFeld === 'name' ? sortierRichtung : 'none') : undefined">
+                <button v-if="modus === 'schule'" type="button" class="border-0 bg-transparent p-0 text-reset fw-bold text-start"
+                  title="Nach Nachname und Vorname sortieren. Erneut klicken, um die Reihenfolge umzukehren."
+                  @click="emit('sortierungWechseln', 'name')">
+                  Name, Vorname <span aria-hidden="true">{{ sortierFeld === 'name' ? (sortierRichtung === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+                <template v-else>Name, Vorname</template>
+              </th>
+              <th :aria-sort="modus === 'schule' ? (sortierFeld === 'klasse' ? sortierRichtung : 'none') : undefined">
+                <button v-if="modus === 'schule'" type="button" class="border-0 bg-transparent p-0 text-reset fw-bold text-start text-nowrap"
+                  title="Nach Klasse sortieren. Erneut klicken, um die Reihenfolge umzukehren."
+                  @click="emit('sortierungWechseln', 'klasse')">
+                  Klasse <span aria-hidden="true">{{ sortierFeld === 'klasse' ? (sortierRichtung === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+                </button>
+                <template v-else>Klasse</template>
+              </th>
               <th class="panel-cell-center panel-cell-live">Live</th>
               <th class="panel-cell-center panel-cell-live">Foto</th>
             </tr>
@@ -151,10 +193,10 @@ onBeforeUnmount(() => {
                 >
 
                 <button
-                  v-else-if="schueler.hatFoto === true"
+                  v-else-if="schueler.hatFoto === true || (modus === 'schule' && !schueler.fotoGeladen)"
                   type="button"
                   class="panel-icon-button panel-icon-button-plain"
-                  title="Foto in Schild vorhanden"
+                  :title="schueler.hatFoto ? 'Foto in Schild vorhanden' : 'SVWS-Foto laden'"
                   @click.stop="emit('showDbFoto', schueler)"
                 >
                   <i class="bi bi-person-square panel-icon-primary panel-icon-large"></i>
@@ -173,6 +215,10 @@ onBeforeUnmount(() => {
 
               <td>
                 <span class="panel-name">{{ schueler.nachname }}, {{ schueler.vorname }}</span>
+              </td>
+
+              <td class="text-nowrap">
+                {{ (modus === 'schule' ? schueler.klassenKuerzel : selectedKlasse?.kuerzel) || '–' }}
               </td>
 
               <td class="panel-cell-center panel-cell-live">

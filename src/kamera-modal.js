@@ -4,6 +4,7 @@ import { AUTO_UPLOAD_LIVE } from './gemeinsame-helfer.js';
 export function useKameraModal({
   canEditSchueler,
   selectedKlasse,
+  modus,
   gefundeneBilder,
   zuordnungen,
   uploadStatus,
@@ -153,7 +154,7 @@ export function useKameraModal({
 
       const blobUrl = URL.createObjectURL(blob);
       const sanitize = (value) => String(value ?? '').trim().replace(/\s+/g, '_');
-      const klassenName = sanitize(selectedKlasse.value?.kuerzel || '00');
+      const klassenName = sanitize((modus.value === 'schule' ? schueler.klassenKuerzel : selectedKlasse.value?.kuerzel) || '00');
       const dateiName = `${klassenName}_${sanitize(schueler.nachname)}_${sanitize(schueler.vorname)}_${schueler.id}.jpg`;
 
       revokeImageUrl(gefundeneBilder.value[dateiName]);
@@ -178,6 +179,7 @@ export function useKameraModal({
 
         if (result?.ok) {
           schueler.hatFoto = true;
+          schueler.fotoGeladen = true;
           schueler.dbFotoUrl = dataUrlForUpload;
           zuordnungen.value = zuordnungen.value.filter((zuordnung) => zuordnung.sId !== schueler.id);
           showToast(`Live-Foto für ${schueler.vorname} gespeichert.`, 'success');

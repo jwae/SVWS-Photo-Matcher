@@ -27,6 +27,7 @@ export function useLoginVerwaltung({
   isLoggedIn,
   isLoggingIn,
   klassenListe,
+  schulSchueler,
   zuordnungen,
   loginError,
   serverTest,
@@ -271,6 +272,7 @@ export function useLoginVerwaltung({
     }
 
     zuordnungen.value = [];
+    schulSchueler.value = [];
     clearImagePool();
 
     try {
@@ -297,6 +299,14 @@ export function useLoginVerwaltung({
 
       canEditSchueler.value = mayEditSchueler === true;
       klassenListe.value = loadedKlassenListe ?? [];
+      // Gleiche Objekte verwenden, damit Uploads und Fotocache in beiden Modi gelten.
+      const byId = new Map(klassenListe.value.flatMap(klasse => klasse.schueler).map(s => [String(s.id), s]));
+      schulSchueler.value = (response.data.schulSchueler ?? []).map(s => {
+        const existing = byId.get(String(s.id));
+        if (!existing) return s;
+        existing.klassenKuerzel = s.klassenKuerzel;
+        return existing;
+      });
       applyAxiosSvwsConfig(axios, {
         serverBase: base,
         dbName: dbName.value,

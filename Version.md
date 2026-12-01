@@ -1,3 +1,22 @@
+# SVWS Foto-Matcher – Version 1.0.6
+- Schulmodus / Klassenmodus ergänzt: alle aktiven Schüler, Klassenauswahl deaktiviert.
+- Auto-Match per vollständiger Schüler-ID, inklusive Erkennung mehrdeutiger Zuordnungen.
+- Fotos werden im Hintergrund nachgeladen, maximal vier gleichzeitig.
+- Schüleranzahl und Klassenspalte ergänzt; im Schulmodus nach Name oder Klasse sortierbar.
+- Moduswechsel löscht Zuordnungen, erhält aber geladene Bilder.
+- Tabellenköpfe angeglichen, Hover-Texte ergänzt und Fokusrahmen farblich angepasst.
+- Kurzanleitung angepasst
+
+
+# Version 1.0.5
+
+- Serveradresse kann beim Start in config.ini vorbelegt werden
+- config.ini wird in Docker und Windows mitgeliefert. Bei Portable hat eine externe config.ini neben der EXE Vorrang.
+- Fortschrittsbalken mit Anzahl verarbeiteter Fotos beim Upload.
+- Fehlerliste mit Schuelerzuordnung, Dateiname und Fehlergrund nach dem Sammel-Upload.
+- Versionsbadge auf der Anmeldeseite.
+- Windows-Setup und portable EXE werden nach dem Windows-Workflow automatisch als Downloads ergaenzt. config.ini wird ebenfalls separat bereitgestellt.
+
 # SVWS Foto-Matcher – Version 1.0.3
 
 - Web- und Electron-Version in einem gemeinsamen Projekt zusammengefuehrt.

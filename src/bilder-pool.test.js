@@ -4,7 +4,7 @@ import axios from 'axios';
 import { reactive, ref } from 'vue';
 import { useBilderPool } from './bilder-pool.js';
 
-function setup(t, statuses) {
+function setup(t, statuses, schulmodus = false) {
   t.mock.method(console, 'error', () => {});
   const originalImage = globalThis.Image;
   const originalDocument = globalThis.document;
@@ -31,14 +31,25 @@ function setup(t, statuses) {
   });
   const zuordnungen = ref([1, 2, 3].map(sId => ({ sId, bild: `${sId}.jpg` })));
   const uploadStatus = reactive({ active: false, errors: [], skipped: 0 });
+  const schueler = [1, 2, 3].map(id => ({ id, vorname: 'Test', nachname: `Name${id}` }));
+  const sortierteSchueler = ref(schueler);
   const pool = useBilderPool({
     zuordnungen, uploadStatus,
     gefundeneBilder: ref(Object.fromEntries([1, 2, 3].map(id => [`${id}.jpg`, { url: 'test' }]))),
-    selectedKlasse: ref({ schueler: [1, 2, 3].map(id => ({ id, vorname: 'Test', nachname: `Name${id}` })) }),
+    selectedKlasse: ref(schulmodus ? null : { schueler }),
+    sortierteSchueler,
     showToast() {},
   });
-  return { pool, zuordnungen, uploadStatus, patch };
+  return { pool, zuordnungen, uploadStatus, patch, sortierteSchueler };
 }
+
+test('Schulupload benötigt keine Klasse und aktualisiert die Schülerfotos', async t => {
+  const { pool, patch, sortierteSchueler } = setup(t, [200, 200, 200], true);
+  await pool.uploadAllMatches();
+  assert.deepEqual(patch.mock.calls.map(call => call.arguments[0]),
+    ['/schueler/1/stammdaten', '/schueler/2/stammdaten', '/schueler/3/stammdaten']);
+  assert.ok(sortierteSchueler.value.every(s => s.hatFoto && s.fotoGeladen && s.dbFotoUrl));
+});
 
 test('Sammel-Upload zeigt einzelne Fehler und erlaubt erneuten Upload', async t => {
   const statuses = [200, 404, 200];

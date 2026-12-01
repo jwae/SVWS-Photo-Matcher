@@ -1,6 +1,6 @@
 services:
   web:
-    image: ghcr.io/jwae/svws-photo-matcher:1.0.5
+    image: ghcr.io/jwae/svws-photo-matcher:1.0.6
     # Optional: eigene config.ini neben compose.yaml ablegen und aktivieren.
     # volumes:
     #   - ./config.ini:/app/config.ini:ro

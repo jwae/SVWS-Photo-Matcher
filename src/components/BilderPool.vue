@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
+  modus: { type: String, default: 'klasse' },
+  fotoAbrufStatus: { type: Object, default: () => ({ laedt: false, fehler: 0 }) },
   displayServer: { type: String, required: true },
   dbName: { type: String, required: true },
   loggedInUser: { type: String, required: true },
@@ -30,6 +32,18 @@ const emit = defineEmits([
 ])
 
 const fileInput = ref(null)
+const fotoAbschlussAusgeblendet = ref(false)
+// Uploads überdecken den Hinweis, starten aber keinen neuen Fotoabruf-Abschluss.
+const fotoAbschlussErreicht = computed(() => props.showHeader && props.modus === 'schule'
+  && !props.fotoAbrufStatus.laedt && props.fotoAbrufStatus.fehler === 0)
+
+watch(fotoAbschlussErreicht, (abgeschlossen, vorher, onCleanup) => {
+  fotoAbschlussAusgeblendet.value = false
+  if (!abgeschlossen) return
+  const timer = setTimeout(() => { fotoAbschlussAusgeblendet.value = true }, 8000)
+  onCleanup(() => clearTimeout(timer))
+}, { immediate: true })
+
 const uploadProzent = computed(() => props.uploadStatus.total > 0
   ? Math.min(100, Math.floor(props.uploadStatus.current / props.uploadStatus.total * 100))
   : 0)
@@ -110,42 +124,57 @@ function openFolderPicker() {
           <span>{{ zuordnungen.length }} Zuordnungen hochladen</span>
         </button>
 
-        <button class="summary-button summary-button-primary" @click="emit('logout')">Logout</button>
+        <div class="d-flex align-items-center gap-2">
+          <button class="summary-button summary-button-primary" @click="emit('logout')">Logout</button>
+          <button
+            type="button"
+            class="app-summary-help"
+            title="Kurzhilfe anzeigen"
+            aria-label="Kurzhilfe anzeigen"
+            @click="emit('openHelp')"
+          >
+            <i class="bi bi-question-circle-fill" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="app-summary-hint">
-      <div class="app-summary-hint-copy">
-        Wähle links einen <strong>Schüler</strong> und dann rechts ein <strong>Foto</strong>.
+    <Transition name="foto-status" :css="fotoAbschlussAusgeblendet">
+      <div v-if="uploadStatus.active || (modus === 'schule' && !fotoAbschlussAusgeblendet)" class="app-summary-status">
+        <div v-if="uploadStatus.active" class="summary-upload-status" aria-label="Upload-Fortschritt">
+          <div class="d-flex justify-content-between gap-2 mb-2" role="status">
+            <span>Upload läuft: {{ uploadStatus.current }} von {{ uploadStatus.total }} Fotos verarbeitet</span>
+            <strong>{{ uploadProzent }} %</strong>
+          </div>
+          <div
+            class="progress"
+            role="progressbar"
+            aria-label="Verarbeitete Fotos"
+            :aria-valuenow="uploadStatus.current"
+            :aria-valuemax="uploadStatus.total"
+            aria-valuemin="0"
+            :aria-valuetext="`${uploadStatus.current} von ${uploadStatus.total} Fotos verarbeitet`"
+          >
+            <div class="progress-bar" :style="{ width: uploadProzent + '%' }"></div>
+          </div>
+        </div>
+
+        <div v-else class="foto-abruf-status" role="status" aria-live="polite" aria-atomic="true">
+          <template v-if="fotoAbrufStatus.laedt">
+            <span class="foto-abruf-laderad" aria-hidden="true"></span>
+            <span>Im SVWS hinterlegte Fotos werden im Hintergrund geladen</span>
+          </template>
+          <template v-else-if="fotoAbrufStatus.fehler > 0">
+            <i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>
+            <span>{{ fotoAbrufStatus.fehler }} {{ fotoAbrufStatus.fehler === 1 ? 'Foto konnte' : 'Fotos konnten' }} nicht abgerufen werden</span>
+          </template>
+          <template v-else>
+            <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+            <span>Fotoabruf abgeschlossen</span>
+          </template>
+        </div>
       </div>
-      <button
-        type="button"
-        class="app-summary-help"
-        title="Kurzhilfe anzeigen"
-        @click="emit('openHelp')"
-      >
-        <i class="bi bi-question-circle-fill"></i>
-      </button>
-
-    </div>
-  </section>
-
-  <section v-if="showHeader && uploadStatus.active" class="app-summary-card mt-3" aria-label="Upload-Fortschritt">
-    <div class="d-flex justify-content-between gap-2 mb-2" role="status">
-      <span>Upload läuft: {{ uploadStatus.current }} von {{ uploadStatus.total }} Fotos verarbeitet</span>
-      <strong>{{ uploadProzent }} %</strong>
-    </div>
-    <div
-      class="progress"
-      role="progressbar"
-      aria-label="Verarbeitete Fotos"
-      :aria-valuenow="uploadStatus.current"
-      :aria-valuemax="uploadStatus.total"
-      aria-valuemin="0"
-      :aria-valuetext="`${uploadStatus.current} von ${uploadStatus.total} Fotos verarbeitet`"
-    >
-      <div class="progress-bar" :style="{ width: uploadProzent + '%' }"></div>
-    </div>
+    </Transition>
   </section>
 
   <section

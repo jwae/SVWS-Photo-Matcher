@@ -132,6 +132,25 @@ Details zum Desktopbetrieb und zum automatischen Starttest stehen in `desktop/RE
 
 ## Verwendete SVWS-Endpunkte
 
+Der Umschalter **Klassenmodus | Schulmodus** erweitert die linke Schülerliste auf
+alle Schüler mit SVWS-Status **Aktiv (2)** im aktuellen Schuljahresabschnitt,
+einschließlich Schülern ohne Klasse. Externe Schüler sind nicht eingeschlossen.
+Die Klassenauswahl ist im Schulmodus deaktiviert. Beim Moduswechsel werden
+Zuordnungen aufgehoben; geladene Bilder bleiben im Pool.
+
+Im Schulmodus vergleicht Auto-Match den vollständigen Dateinamen ohne Erweiterung
+mit der Schüler-ID (`4711.jpg` → `4711`). Unbekannte IDs und mehrere Bilder für
+dieselbe ID bleiben unzugeordnet. Noch nicht geladene SVWS-Fotos werden dort im
+Hintergrund mit maximal vier gleichzeitigen Abrufen geladen und zwischengespeichert.
+Bereits geprüfte Einträge ohne Foto werden ebenfalls übersprungen. Während eines
+Uploads pausiert das Nachladen; beim Verlassen des Schulmodus werden keine weiteren
+Abrufe gestartet. Fehlgeschlagene Abrufe lassen sich per Klick erneut versuchen.
+Im Klassenmodus bleibt das bisherige Matching erhalten.
+
+Die schulweite Liste nutzt denselben Auswahllistenabruf wie der Klassenmodus.
+Die Vollständigkeit der Daten und die Laufzeit bei großen Schulen sind vor dem
+produktiven Einsatz am jeweiligen SVWS-Server zu prüfen.
+
 - `GET /config/db/schemata`
 - `GET /db/{schema}/benutzer/angemeldet/daten`
 - `GET /db/{schema}/schule/stammdaten`

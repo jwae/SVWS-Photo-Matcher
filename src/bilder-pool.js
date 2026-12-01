@@ -7,6 +7,7 @@ export function useBilderPool({
   zuordnungen,
   selectedSchueler,
   selectedKlasse,
+  modus,
   sortierteSchueler,
   uploadStatus,
   deleteModal,
@@ -36,7 +37,9 @@ export function useBilderPool({
 
     for (const file of Array.from(event.target.files)) {
       if (file.type.startsWith('image/')) {
-        gefundeneBilder.value[file.name] = { url: URL.createObjectURL(file) };
+        const duplicate = gefundeneBilder.value[file.name];
+        if (duplicate) revokeImageUrl(duplicate);
+        gefundeneBilder.value[file.name] = { url: URL.createObjectURL(file), mehrfachVorhanden: !!duplicate };
       }
     }
 
@@ -55,6 +58,8 @@ export function useBilderPool({
   }
 
   function autoMatch() {
+    if (uploadStatus.active) return;
+    if (modus?.value === 'schule') return autoMatchSchule();
     const pool = Object.keys(gefundeneBilder.value);
     let neueTreffer = 0;
 
@@ -91,6 +96,30 @@ export function useBilderPool({
     }
   }
 
+  function autoMatchSchule() {
+    const bilderById = new Map();
+    for (const name of Object.keys(gefundeneBilder.value)) {
+      const id = /^(\d+)\.[^.]+$/.exec(name)?.[1];
+      if (!id) continue;
+      const bilder = bilderById.get(id) ?? [];
+      bilder.push(name);
+      bilderById.set(id, bilder);
+    }
+    const schuelerById = new Map(sortierteSchueler.value.map(s => [String(s.id), s]));
+    let treffer = 0;
+    let konflikte = 0;
+    let unbekannt = 0;
+    for (const [id, bilder] of bilderById) {
+      if (!schuelerById.has(id)) { unbekannt += bilder.length; continue; }
+      if (bilder.length !== 1 || gefundeneBilder.value[bilder[0]].mehrfachVorhanden) { konflikte += 1; continue; }
+      if (zuordnungen.value.some(z => String(z.sId) === id || z.bild === bilder[0])) continue;
+      const schueler = schuelerById.get(id);
+      zuordnungen.value.push({ sId: schueler.id, bild: bilder[0], reason: 'Auto' });
+      treffer += 1;
+    }
+    showToast(`${treffer} neue Matches. ${konflikte} IDs mit mehreren Bildern, ${unbekannt} Bilder mit unbekannter ID.`, konflikte || unbekannt ? 'warning' : 'info');
+  }
+
   async function uploadAllMatches() {
     if (uploadStatus.active || zuordnungen.value.length === 0) return;
 
@@ -105,7 +134,7 @@ export function useBilderPool({
     uploadStatus.skipped = 0;
     const successIds = new Set();
     const matchesToUpload = zuordnungen.value.slice();
-    const schuelerById = new Map((selectedKlasse.value?.schueler ?? []).map((schueler) => [schueler.id, schueler]));
+    const schuelerById = new Map((sortierteSchueler?.value ?? selectedKlasse.value?.schueler ?? []).map((schueler) => [schueler.id, schueler]));
 
     try {
       for (let i = 0; i < matchesToUpload.length; i += 1) {
@@ -124,6 +153,7 @@ export function useBilderPool({
           const schueler = schuelerById.get(zuordnung.sId);
           if (schueler) {
             schueler.hatFoto = true;
+            schueler.fotoGeladen = true;
             schueler.dbFotoUrl = scaledDataUrl.startsWith('data:')
               ? scaledDataUrl
               : `data:image/jpeg;base64,${base64String}`;
@@ -193,6 +223,7 @@ export function useBilderPool({
         const schueler = deleteModal.schueler;
         await axios.patch(`/schueler/${schueler.id}/stammdaten`, { foto: '' });
         schueler.hatFoto = false;
+        schueler.fotoGeladen = true;
         schueler.dbFotoUrl = null;
         showToast(`Foto von ${schueler.vorname} ${schueler.nachname} gelöscht`, 'success');
       } else if (deleteModal.mode === 'pool') {
@@ -285,7 +316,7 @@ export function useBilderPool({
   const getMatchInfo = (name) => {
     const match = zuordnungen.value.find((zuordnung) => zuordnung.bild === name);
     if (!match) return null;
-    const schueler = selectedKlasse.value?.schueler.find((entry) => entry.id === match.sId);
+    const schueler = (sortierteSchueler?.value ?? selectedKlasse.value?.schueler ?? []).find((entry) => entry.id === match.sId);
     return { schuelerName: schueler ? schueler.nachname : '?', reason: match.reason };
   };
 
