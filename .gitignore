@@ -37,6 +37,7 @@ Thumbs.db
 
 # Vitest
 __screenshots__/
+.playwright-mcp/
 
 # Umgebungsvariablen (HIER stehen oft Passwörter oder API-Keys)
 .env

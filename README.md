@@ -60,23 +60,88 @@ und erlaube den Kamerazugriff im Browser.
 Wenn der SVWS-Server auf demselben Windows-PC läuft, ersetze ggf. in deiner funktionierenden SVWS-Adresse (i.d.R. https://localhost:8443) den Hostnamen wie folgt: https://host.docker.internal:8443
 
 
-## Serveradresse vorbelegen
+## SVWS-Konfiguration: vier Betriebsarten
 
-Die Datei `config.ini` wird beim Start gelesen, Vorbelegung:
+Die `config.ini` wird beim Programm-/Backendstart ausschliesslich gelesen.
+Ein Modusschalter ist nicht erforderlich. Nach Aenderungen die Windows-App bzw.
+den Docker-Container neu starten.
+
+| Konfiguration | Anmeldung |
+| --- | --- |
+| Kein Server (auch ohne Datei) | Freier Betrieb mit bisheriger Server- und Schemaauswahl |
+| Nur Server | Server ist vorbelegt; Schemata mit „Mit Server verbinden“ abrufen |
+| Server und Schema | Schulname anzeigen; nur Benutzername und Passwort eingeben |
+| Nummerierte Schulabschnitte | Schule auswaehlen, dann Benutzername und Passwort eingeben |
+
+Freier Betrieb (mitgelieferter Standard):
 
 ```ini
 [svws]
-server=https://svws.schule.de:8443
+server=
+schema=
+name=
 ```
 
-Die Adresse erscheint beim Laden der APP als Vorgabe.
+Servergebundener Betrieb (bisherige Vorbelegung):
 
-- Windows-App: `config.ini` wird mitgeliefert.
-- Portable Windows-App: eine `config.ini` neben der portablen EXE hat Vorrang. Die Datei wird auch separat als Release-Download angeboten.
-- Docker: verwendet die im Image enthaltene `config.ini`. Fuer eine eigene Vorbelegung die Datei neben `compose.yaml` ablegen und die dort vorbereiteten `volumes`-Zeilen aktivieren (`./config.ini:/app/config.ini:ro`).
-- Entwicklung und lokale Webversion (VSC): `config.ini` liegt im Projektordner.
+```ini
+[svws]
+server=https://svws-server:8443
+```
 
+Schulgebundener Betrieb:
 
+```ini
+[svws]
+server=https://svws-server:8443
+schema=gymnasium
+name=Gymnasium Musterstadt
+```
+
+Mehrschulbetrieb, auch mit mehreren Schemata auf demselben Server:
+
+```ini
+[svws1]
+server=https://svws-server:8443
+schema=gymnasium
+name=Gymnasium Musterstadt
+
+[svws2]
+server=https://svws-server:8443
+schema=realschule
+name=Realschule Musterstadt
+
+[svws3]
+server=https://svws-server2:8443
+schema=gesamtschule
+name=Gesamtschule Musterstadt
+```
+
+`schema` und `name` sind in `[svws]` optional. Ohne Schulnamen wird bei festem
+Schema dessen Name angezeigt. In nummerierten Abschnitten sind alle drei Werte
+Pflicht. Die Dateireihenfolge bestimmt die Dropdown-Reihenfolge, ohne feste
+Hoechstzahl. Eine einzelne Schule wird automatisch ausgewaehlt, auch bei einem
+nummerierten Abschnitt. `[svws]` darf nicht mit nummerierten Abschnitten gemischt
+werden. Ein Schema ohne Server ist ungueltig. Fehler werden in der Anmeldemaske
+angezeigt und sperren den Zugriff; es gibt keinen Rueckfall in den freien Betrieb.
+
+Bei festem Schema werden keine weiteren Schemata abgefragt. Das Backend ermittelt
+Server und Schema aus seiner eigenen Konfiguration und bindet sie mit den
+Zugangsdaten an eine zufaellige Sitzung. Zielangaben aus dem Frontend koennen diese
+Bindung nicht ueberschreiben. Die SVWS-Rechtepruefung bleibt bestehen. Parallele
+Browser-Tabs/Benutzer haben getrennte Sitzungen. Sitzungen liegen nur im
+Arbeitsspeicher und enden bei Abmeldung, Backend-Neustart oder nach 12 Stunden.
+
+Ein Schulwechsel erfordert eine Abmeldung. Diese bricht laufende Anfragen ab,
+widerruft die Sitzung und laedt die Oberflaeche neu. Schuelerdaten, Fotos,
+Zuordnungen, Kamera und temporaere Verarbeitung werden dadurch verworfen; spaete
+Antworten gelangen nicht in eine neue Sitzung. Zugangsdaten und Sitzungsschluessel
+werden nicht im Browser-Speicher oder in der INI gespeichert.
+
+- Windows-App: `config.ini` liegt neben der installierten Programm-EXE.
+- Portable Windows-App: eine `config.ini` neben der portablen EXE hat Vorrang vor der mitgelieferten Datei.
+- Docker: eigene Datei neben `compose.yaml` ablegen und die vorbereiteten `volumes`-Zeilen aktivieren (`./config.ini:/app/config.ini:ro`). Die Konfiguration wird im Backend durchgesetzt.
+- Entwicklung und lokale Webversion: `config.ini` liegt im Projektordner.
 
 ## Voraussetzungen
 

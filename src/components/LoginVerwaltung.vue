@@ -2,6 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
+  configReady: Boolean,
+  configError: String,
+  schoolBound: Boolean,
+  schools: { type: Array, default: () => [] },
+  selectedSchool: String,
   appVersion: { type: String, required: true },
   isDemo: { type: Boolean, required: true },
   serverName: { type: String, required: true },
@@ -19,6 +24,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
+  'selectSchool',
   'update:serverName',
   'update:showServerManager',
   'update:selectedServer',
@@ -146,7 +152,23 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <div class="login-section">
+        <div v-if="configError" class="login-error-panel" role="alert">{{ configError }}</div>
+        <p v-else-if="!configReady" role="status">Konfiguration wird geladen...</p>
+        <div v-if="schoolBound" class="login-section">
+          <template v-if="schools.length > 1">
+            <label for="school-select" class="login-label">Schule</label>
+            <div class="login-school-select">
+              <select id="school-select" class="login-input" :value="selectedSchool" :disabled="isLoggingIn"
+                @change="emit('selectSchool', $event.target.value)">
+                <option value="" disabled>Bitte wählen Sie Ihre Schule</option>
+                <option v-for="school in schools" :key="school.id" :value="school.id">{{ school.name }}</option>
+              </select>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </div>
+          </template>
+          <h2 v-else class="login-subtitle login-school-name">{{ schools[0].name }}</h2>
+        </div>
+        <div v-if="configReady && !schoolBound" class="login-section">
           <label class="login-label">Server-Name</label>
 
           <div class="login-server-row">
@@ -309,7 +331,7 @@ onBeforeUnmount(() => {
           <div class="login-error-details">{{ serverTest.details }}</div>
         </div>
 
-        <div class="login-section">
+        <div v-if="configReady && !schoolBound" class="login-section">
           <label class="login-label">Schule wählen</label>
           <div ref="schemaDropdownRef" class="login-dropdown">
             <button
@@ -364,7 +386,7 @@ onBeforeUnmount(() => {
               <button
                 type="submit"
                 class="login-button login-button-primary login-button-submit"
-                :disabled="isLoggingIn || serverTest.ok !== true || schemataListe.length === 0 || !dbName"
+                :disabled="!configReady || isLoggingIn || (schoolBound ? !selectedSchool : (serverTest.ok !== true || schemataListe.length === 0 || !dbName))"
               >
                 <span v-if="isLoggingIn" class="login-spinner"></span>
                 Anmelden

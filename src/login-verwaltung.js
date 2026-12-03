@@ -1,4 +1,4 @@
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
 import {
   LS_SCHEMA,
@@ -35,6 +35,21 @@ export function useLoginVerwaltung({
   handleKlassenWechsel,
   showToast,
 }) {
+  const configReady = ref(false);
+  const configError = ref('');
+  const schools = ref([]);
+  const selectedSchool = ref('');
+  const schoolBound = computed(() => schools.value.length > 0);
+  function selectSchool(id) {
+    if (isLoggedIn.value || isLoggingIn.value) return;
+    const school = schools.value.find(entry => entry.id === id);
+    selectedSchool.value = school?.id ?? '';
+    serverName.value = school?.serverName ?? '';
+    dbName.value = school?.dbName ?? '';
+    credentials.password = '';
+    loginError.value = '';
+    schemataListe.value = [];
+  }
   const displayServer = computed(() => {
     try {
       return new URL(normalizeServerBase(serverName.value)).origin;
@@ -71,12 +86,20 @@ export function useLoginVerwaltung({
     allowTestIp.value = false;
     try {
       const { data } = await axios.get('/api/svws/meta/config', { timeout: 5000 });
+      if (data.mode === 'invalid') {
+        configError.value = data.warning;
+        return;
+      }
+      schools.value = data.schools ?? [];
+      if (schoolBound.value) {
+        selectSchool(schools.value.length === 1 ? schools.value[0].id : '');
+      }
       if (data.serverName && serverName.value === initialServerName && !isLoggedIn.value && !isLoggingIn.value) {
         serverName.value = data.serverName;
       }
-      if (data.warning) showToast(data.warning, 'warning');
+      configReady.value = true;
     } catch {
-      showToast('Server-Vorbelegung konnte nicht geladen werden. Bitte Serveradresse manuell eingeben.', 'warning');
+      configError.value = 'Konfiguration konnte nicht geladen werden. Bitte die Anwendung neu laden oder die Administration kontaktieren.';
     }
   });
 
@@ -87,11 +110,11 @@ export function useLoginVerwaltung({
   });
 
   watch(selectedServer, (value) => {
-    if (value) serverName.value = value;
+    if (value && !schoolBound.value) serverName.value = value;
   });
 
   watch(dbName, (value) => {
-    if (value) localStorage.setItem(LS_SCHEMA, value);
+    if (value && !schoolBound.value) localStorage.setItem(LS_SCHEMA, value);
     else localStorage.removeItem(LS_SCHEMA);
   });
 
@@ -140,6 +163,7 @@ export function useLoginVerwaltung({
   }
 
   async function requestSchemata({ withCredentials = false } = {}) {
+    if (!configReady.value || schoolBound.value) return;
     const payload = {
       serverName: serverName.value.trim(),
       allowTestIp: allowTestIp.value,
@@ -243,6 +267,7 @@ export function useLoginVerwaltung({
   }
 
   async function connectServer() {
+    if (!configReady.value || schoolBound.value) return;
     const schemata = await testServerConnection();
     if (serverTest.ok !== true) return;
     if (Array.isArray(schemata)) applySchemata(schemata);
@@ -250,6 +275,7 @@ export function useLoginVerwaltung({
   }
 
   async function performLogin() {
+    if (!configReady.value || isLoggingIn.value || isLoggedIn.value || (schoolBound.value && !selectedSchool.value)) return;
     isLoggingIn.value = true;
     loginError.value = '';
 
@@ -260,7 +286,7 @@ export function useLoginVerwaltung({
       return;
     }
 
-    if (info.isHttps && info.isIp && !allowTestIp.value) {
+    if (!schoolBound.value && info.isHttps && info.isIp && !allowTestIp.value) {
       serverTest.ok = false;
       serverTest.title = 'Login abgebrochen';
       serverTest.details =
@@ -278,6 +304,7 @@ export function useLoginVerwaltung({
     try {
       const base = normalizeServerBase(serverName.value);
       const response = await axios.post('/api/svws/meta/login', {
+        schoolId: selectedSchool.value,
         serverName: base,
         dbName: dbName.value,
         credentials,
@@ -308,6 +335,7 @@ export function useLoginVerwaltung({
         return existing;
       });
       applyAxiosSvwsConfig(axios, {
+        sessionToken: response.data.sessionToken,
         serverBase: base,
         dbName: dbName.value,
         credentials,
@@ -316,6 +344,7 @@ export function useLoginVerwaltung({
 
       isLoggedIn.value = true;
       loggedInUser.value = credentials.username;
+      if (schoolBound.value) credentials.password = '';
 
       if (klassenListe.value.length > 0) {
         selectedServer.value = serverName.value.trim();
@@ -348,6 +377,12 @@ export function useLoginVerwaltung({
   }
 
   return {
+    configReady,
+    configError,
+    schoolBound,
+    schools,
+    selectedSchool,
+    selectSchool,
     displayServer,
     toggleAllowTestIp,
     rememberServer,

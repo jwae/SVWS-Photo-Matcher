@@ -176,7 +176,7 @@ export function useBilderPool({
           else if (err?.response?.data?.message) message = err.response.data.message;
           else if (err?.message) message = err.message;
 
-          console.error(`Fehler bei ID ${zuordnung.sId}:`, err);
+          console.error(`Fehler bei ID ${zuordnung.sId}:`, err?.response?.status ?? err?.code);
           errors.push({ sId: zuordnung.sId, schuelerName, bild: zuordnung.bild, message });
         } finally {
           uploadStatus.current = i + 1;
@@ -195,7 +195,7 @@ export function useBilderPool({
         showToast(`${erfolge} erfolgreich, ${errors.length} fehlgeschlagen.`, 'danger');
       }
     } catch (err) {
-      console.error('Upload abgebrochen:', err);
+      console.error('Upload abgebrochen:', err?.response?.status ?? err?.code);
       showToast('Upload abgebrochen (unerwarteter Fehler).', 'danger');
     } finally {
       uploadStatus.active = false;
@@ -239,7 +239,7 @@ export function useBilderPool({
         showToast('Bild entfernt', 'info');
       }
     } catch (err) {
-      console.error('Fehler beim Löschen:', err);
+      console.error('Fehler beim Löschen:', err?.response?.status ?? err?.code);
       showToast('Aktion fehlgeschlagen', 'danger');
     } finally {
       deleteModal.show = false;

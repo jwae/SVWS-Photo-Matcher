@@ -1,3 +1,18 @@
+# SVWS Foto-Matcher – Version 1.0.7
+Erweiterte SVWS-Konfiguration und Mehrschulbetrieb
+
+Die `config.ini` wurde um die Parameter `schema` und `name` erweitert. Dadurch werden vier Betriebsarten unterstützt:
+
+- **Freier Betrieb:** Server und Datenbankschema können frei ausgewählt werden.
+- **Servergebundener Betrieb:** Der SVWS-Server wird vorbelegt, das Datenbankschema kann ausgewählt werden.
+- **Schulgebundener Betrieb:** Server und Datenbankschema sind fest vorgegeben. Der Schulname wird in der Anmeldemaske angezeigt.
+- **Mehrschulbetrieb:** Mehrere Schulen mit unterschiedlichen Servern und Datenbankschemata können konfiguriert und über ein Dropdown in der Anmeldemaske ausgewählt werden.
+
+Die Betriebsart wird automatisch anhand der `config.ini` erkannt. Im schulgebundenen Betrieb und Mehrschulbetrieb werden die Server- und Schemaauswahl ausgeblendet.
+
+Die Erweiterung unterstützt sowohl die Windows- als auch die Docker-Version. Bestehende Konfigurationsdateien bleiben kompatibel.
+
+
 # SVWS Foto-Matcher – Version 1.0.6
 - Schulmodus / Klassenmodus ergänzt: alle aktiven Schüler, Klassenauswahl deaktiviert.
 - Auto-Match per vollständiger Schüler-ID, inklusive Erkennung mehrdeutiger Zuordnungen.

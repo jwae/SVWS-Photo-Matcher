@@ -2,7 +2,7 @@
 import { ref, reactive } from 'vue'
 import { version as appVersion } from '../package.json'
 import axios from 'axios'
-import { buildHelpHtml, clearAxiosSvwsConfig } from './gemeinsame-helfer.js'
+import { buildHelpHtml, clearAxiosSvwsConfig, abortSvwsRequests } from './gemeinsame-helfer.js'
 import { useLoginVerwaltung } from './login-verwaltung.js'
 import { useKlassenSchuelerliste } from './klassen-schuelerliste.js'
 import { useBilderPool } from './bilder-pool.js'
@@ -27,6 +27,7 @@ const loggedInUser = ref('')
 const schemataListe = ref([])
 const isLoadingSchemata = ref(false)
 const isLoggedIn = ref(false)
+const isLoggingOut = ref(false)
 const isLoggingIn = ref(false)
 const credentials = reactive({ username: '', password: '' })
 const klassenListe = ref([])
@@ -135,6 +136,7 @@ const {
 })
 
 const {
+  configReady, configError, schoolBound, schools, selectedSchool, selectSchool,
   displayServer,
   toggleAllowTestIp,
   rememberServer,
@@ -194,7 +196,14 @@ function setVideoPlayerElement(element) {
   videoPlayer.value = element ?? null
 }
 
-function logout() {
+async function logout() {
+  if (isLoggingOut.value) return
+  isLoggingOut.value = true
+  // Keep the old JS context out of the next session, including image decoding,
+  // camera promises and download timers. Reload only after revoking the session.
+  const sessionToken = axios.defaults.headers.common['x-svws-session']
+  abortSvwsRequests(axios)
+  const abortedSignal = axios.defaults.signal
   isLoggedIn.value = false
   loggedInUser.value = ''
   klassenListe.value = []
@@ -211,11 +220,25 @@ function logout() {
   zuordnungen.value = []
   clearImagePool()
   clearAxiosSvwsConfig(axios)
+  // Old operations must remain cancelled until the document is replaced.
+  axios.defaults.signal = abortedSignal
+  credentials.username = ''
+  credentials.password = ''
+  try {
+    if (sessionToken) await axios.create({ signal: null }).post('/api/svws/meta/logout', {}, {
+      headers: { 'x-svws-session': sessionToken }, timeout: 5000,
+    })
+  } catch {
+    // Also discard local state when the backend has stopped or is unreachable.
+    // Do not log Axios errors containing the session header.
+  } finally {
+    window.location.reload()
+  }
 }
 </script>
 
 <template>
-  <div class="container-fluid py-4 bg-light min-vh-100 position-relative text-dark font-sans">
+  <div v-if="!isLoggingOut" class="container-fluid py-4 bg-light min-vh-100 position-relative text-dark font-sans">
     <GemeinsameHelfer
       :is-demo="isDemo"
       :toast="toast"
@@ -231,6 +254,12 @@ function logout() {
 
     <LoginVerwaltung
       v-if="!isLoggedIn"
+      :config-ready="configReady"
+      :config-error="configError"
+      :school-bound="schoolBound"
+      :schools="schools"
+      :selected-school="selectedSchool"
+      @select-school="selectSchool"
       :app-version="appVersion"
       :is-demo="isDemo"
       :server-name="serverName"

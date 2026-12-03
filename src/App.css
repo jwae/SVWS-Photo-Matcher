@@ -402,6 +402,13 @@ tr:hover .circle-empty {
   margin-bottom: 22px;
 }
 
+.login-school-name {
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .login-label {
   display: block;
   margin-bottom: 8px;
@@ -433,6 +440,26 @@ tr:hover .circle-empty {
 
 .login-input::placeholder {
   color: color-mix(in srgb, var(--color-text-muted) 78%, white);
+}
+
+.login-school-select {
+  position: relative;
+}
+
+.login-school-select select {
+  appearance: none;
+  padding-right: 48px;
+}
+
+.login-school-select > .bi-chevron-down {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--color-text);
+  pointer-events: none;
 }
 
 .login-input:focus,

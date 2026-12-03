@@ -15,10 +15,21 @@ export function buildSvwsTargetBase(serverBase, dbName = '') {
   return dbName ? `${base}/db/${dbName}` : base;
 }
 
-export function applyAxiosSvwsConfig(client, { serverBase, dbName = '', credentials, allowTestIp = false, timeout } = {}) {
+const requestControllers = new WeakMap();
+
+export function abortSvwsRequests(client) {
+  requestControllers.get(client)?.abort();
+}
+
+export function applyAxiosSvwsConfig(client, { serverBase, dbName = '', credentials, allowTestIp = false, timeout, sessionToken } = {}) {
   if (timeout != null) client.defaults.timeout = timeout;
   client.defaults.baseURL = '/api/svws/db';
-  client.defaults.auth = credentials;
+  client.defaults.auth = sessionToken ? undefined : { ...credentials };
+  if (sessionToken) client.defaults.headers.common['x-svws-session'] = sessionToken;
+  abortSvwsRequests(client);
+  const controller = new AbortController();
+  requestControllers.set(client, controller);
+  client.defaults.signal = controller.signal;
   client.defaults.headers.common['x-svws-server-base'] = normalizeServerBase(serverBase);
   client.defaults.headers.common['x-svws-db-name'] = dbName;
   client.defaults.headers.common['x-svws-allow-test-ip'] = allowTestIp ? '1' : '0';
@@ -26,7 +37,10 @@ export function applyAxiosSvwsConfig(client, { serverBase, dbName = '', credenti
 }
 
 export function clearAxiosSvwsConfig(client) {
+  abortSvwsRequests(client);
   client.defaults.baseURL = undefined;
+  client.defaults.signal = undefined;
+  delete client.defaults.headers.common['x-svws-session'];
   client.defaults.auth = undefined;
   delete client.defaults.headers.common['x-svws-server-base'];
   delete client.defaults.headers.common['x-svws-db-name'];
@@ -116,6 +130,36 @@ export function buildAllowTestIpHtml() {
 
 export function buildHelpHtml() {
   return `
+    <details class="mb-3">
+      <summary>SVWS-Anmeldung und config.ini</summary>
+      <p>Die Betriebsart wird beim Start erkannt. Die Datei wird nur gelesen.</p>
+      <p><strong>Freier Betrieb:</strong> Server und Schema selbst auswaehlen.</p>
+      <pre>[svws]
+server=</pre>
+      <p><strong>Servergebunden:</strong> vorbelegten Server verbinden und Schema auswaehlen.</p>
+      <pre>[svws]
+server=https://svws-server:8443</pre>
+      <p><strong>Schulgebunden:</strong> nur Benutzername und Passwort eingeben. Server und Schema sind festgelegt.</p>
+      <pre>[svws]
+server=https://svws-server:8443
+schema=gymnasium
+name=Gymnasium Musterstadt</pre>
+      <p><strong>Mehrschulbetrieb:</strong> zuerst die Schule auswaehlen. Bei nur einer Schule entfaellt die Auswahl.</p>
+      <pre>[svws1]
+server=https://svws-server:8443
+schema=gymnasium
+name=Gymnasium Musterstadt
+
+[svws2]
+server=https://svws-server2:8443
+schema=realschule
+name=Realschule Musterstadt</pre>
+      <p>Nummerierte Abschnitte ersetzen [svws]; server, schema und name sind Pflicht.
+      Die Dateireihenfolge bestimmt die Schulauswahl. Ein Schema ohne Server ist ungueltig.
+      Konfigurationsfehler sperren die Anmeldung. Nach Aenderungen die App bzw. den Container neu starten.</p>
+      <p>Fuer einen Schulwechsel zuerst abmelden. Dabei werden alle Fotos, Schuelerdaten
+      und Zuordnungen verworfen und die Oberflaeche neu geladen.</p>
+    </details>
     <div class="help-steps">
       <div class="help-step">
         <i class="bi bi-1-circle-fill help-step-icon"></i>

@@ -1,4 +1,5 @@
 import express from 'express';
+import { randomBytes } from 'node:crypto';
 import { loadConfig } from './config.js';
 import { getPermissionResult } from './permissions.js';
 import axios from 'axios';
@@ -15,6 +16,19 @@ const distDir = path.join(projectRoot, 'dist');
 export function createBackend({ accessToken, createHttpsAgent, configPath = path.join(projectRoot, 'config.ini') } = {}) {
 const app = express();
 const startupConfig = loadConfig(configPath);
+const bound = ['school', 'multi'].includes(startupConfig.mode);
+// Per backend, per browser session; never persisted or shared between users.
+const sessions = new Map();
+function removeSession(token) {
+  const session = sessions.get(token);
+  if (!session) return;
+  session.controller.abort();
+  clearTimeout(session.timer);
+  sessions.delete(token);
+}
+function getSession(req) {
+  return sessions.get(req.headers['x-svws-session']);
+}
 
 if (accessToken) {
   app.use((req, res, next) => {
@@ -27,6 +41,17 @@ app.use(express.json({ limit: '15mb' }));
 
 app.get('/api/svws/meta/config', (_req, res) => {
   res.set('Cache-Control', 'no-store').json(startupConfig);
+});
+
+app.use('/api/svws', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (startupConfig.mode === 'invalid') return res.status(503).json({ title: 'Ungültige Konfiguration', details: startupConfig.warning });
+  next();
+});
+
+app.post('/api/svws/meta/logout', (req, res) => {
+  removeSession(req.headers['x-svws-session']);
+  res.sendStatus(204);
 });
 
 function normalizeServerBase(input) {
@@ -60,7 +85,7 @@ function buildHttpsAgent(serverBase, allowTestIp) {
   return undefined;
 }
 
-function createSvwsClient({ serverBase, dbName = '', credentials, allowTestIp = false, authorizationHeader, timeout = 15000 }) {
+function createSvwsClient({ serverBase, dbName = '', credentials, allowTestIp = false, authorizationHeader, signal, timeout = 15000 }) {
   const normalizedBase = normalizeServerBase(serverBase);
   const baseURL = dbName ? `${normalizedBase}/db/${dbName}` : normalizedBase;
   const headers = {};
@@ -69,6 +94,8 @@ function createSvwsClient({ serverBase, dbName = '', credentials, allowTestIp = 
 
   return axios.create({
     baseURL,
+    signal,
+    maxRedirects: bound ? 0 : 21,
     timeout,
     auth: credentials,
     headers,
@@ -220,6 +247,7 @@ function getProxyConfigFromHeaders(req) {
 }
 
 app.post('/api/svws/meta/schemata', async (req, res) => {
+  if (bound) return res.status(403).json({ title: 'Feste Schulkonfiguration', details: 'Die Schemaabfrage ist in dieser Betriebsart gesperrt.' });
   const { serverName, credentials, allowTestIp = false } = req.body ?? {};
 
   if (!serverName) {
@@ -242,7 +270,12 @@ app.post('/api/svws/meta/schemata', async (req, res) => {
 });
 
 app.post('/api/svws/meta/login', async (req, res) => {
-  const { serverName, dbName, credentials, allowTestIp = false } = req.body ?? {};
+  if (getSession(req)) return res.status(409).json({ title: 'Bitte zuerst abmelden.' });
+  const { credentials, allowTestIp = false, schoolId } = req.body ?? {};
+  const school = bound ? (startupConfig.schools.length === 1 && !schoolId
+    ? startupConfig.schools[0] : startupConfig.schools.find(entry => entry.id === schoolId)) : null;
+  if (bound && !school) return res.status(400).json({ title: 'Bitte wählen Sie Ihre Schule.' });
+  const { serverName, dbName } = school ?? req.body ?? {};
 
   const hasUsername = typeof credentials?.username === 'string' && credentials.username.length > 0;
   const hasPassword = typeof credentials?.password === 'string';
@@ -273,7 +306,19 @@ app.post('/api/svws/meta/login', async (req, res) => {
     }
 
     const { klassenListe, schulSchueler } = await loadKlassenUndSchueler(client, { mitSchulliste: true });
+    let sessionToken;
+    if (bound) {
+      sessionToken = randomBytes(32).toString('hex');
+      const timer = setTimeout(() => removeSession(sessionToken), 12 * 60 * 60 * 1000);
+      timer.unref();
+      sessions.set(sessionToken, {
+        serverBase: school.serverName, dbName: school.dbName,
+        credentials: { username: credentials.username, password: credentials.password },
+        allowTestIp, controller: new AbortController(), timer,
+      });
+    }
     res.json({
+      sessionToken,
       canViewSchueler: true,
       canEditSchueler: permissionResult.canEditSchueler,
       klassenListe,
@@ -285,7 +330,9 @@ app.post('/api/svws/meta/login', async (req, res) => {
 });
 
 app.all(/^\/api\/svws\/db(?:\/.*)?$/, async (req, res) => {
-  const { serverBase, dbName, allowTestIp, authorizationHeader } = getProxyConfigFromHeaders(req);
+  const session = getSession(req);
+  if (bound && !session) return res.status(401).json({ message: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
+  const { serverBase, dbName, allowTestIp, authorizationHeader, credentials } = bound ? session : getProxyConfigFromHeaders(req);
 
   if (!serverBase || !dbName) {
     res.status(400).json({ message: 'Missing x-svws-server-base or x-svws-db-name header.' });
@@ -295,8 +342,15 @@ app.all(/^\/api\/svws\/db(?:\/.*)?$/, async (req, res) => {
   const requestUrl = new URL(req.originalUrl, 'http://localhost');
   const targetPath = requestUrl.pathname.replace(/^\/api\/svws\/db/, '') || '/';
 
+  // Constrain the proxy to the existing student-photo route. In particular,
+  // encoded slashes/dot segments must never escape the bound database schema.
+  if (bound && (!/^\/schueler\/\d+\/stammdaten$/.test(targetPath) || !['GET', 'PATCH'].includes(req.method))) {
+    return res.status(403).json({ message: 'Dieser Zugriff ist nicht freigegeben.' });
+  }
   try {
     const client = createSvwsClient({
+      credentials,
+      signal: session?.controller.signal,
       serverBase,
       dbName,
       allowTestIp,
@@ -314,7 +368,8 @@ app.all(/^\/api\/svws\/db(?:\/.*)?$/, async (req, res) => {
       validateStatus: () => true,
     });
 
-    res.status(response.status).set(response.headers).send(response.data);
+    if (session?.controller.signal.aborted) return res.sendStatus(401);
+    res.status(response.status).set('Content-Type', response.headers['content-type'] || 'application/json').send(response.data);
   } catch (err) {
     sendAxiosError(res, err);
   }
