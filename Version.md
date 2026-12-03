@@ -8,7 +8,7 @@
 - Kurzanleitung angepasst
 
 
-# Version 1.0.5
+# SVWS Foto-Matcher – Version 1.0.5
 
 - Serveradresse kann beim Start in config.ini vorbelegt werden
 - config.ini wird in Docker und Windows mitgeliefert. Bei Portable hat eine externe config.ini neben der EXE Vorrang.
